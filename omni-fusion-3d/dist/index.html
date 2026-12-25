@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMNI-FUSION 3D — Alien City Brawl</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23052e16' stroke='%2339ff14' stroke-width='5'/%3E%3Cpolygon points='18,16 46,16 32,32 46,48 18,48 32,32' fill='%2339ff14'/%3E%3C/svg%3E" />
+  <meta name="description" content="Fast-paced cel-shaded 3D action game featuring 5 playable Ben 10-inspired alien fusions in a destructible sunlit city." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="./assets/index-DhJL_im4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DPmaCrZC.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Green transformation flash overlay -->
+  <div id="transform-flash" class="transform-flash"></div>
+  <div id="transform-banner" class="transform-banner"></div>
+
+  <!-- Minimal Crosshair -->
+  <div id="reticle" class="reticle hidden">
+    <span></span>
+  </div>
+
+  <!-- Active HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Form & Health -->
+    <div class="hud-top-left">
+      <div class="form-card">
+        <div id="form-icon" class="form-icon"></div>
+        <div class="form-meta">
+          <div class="form-name-row">
+            <span id="form-name" class="form-name">FOUR-FLY</span>
+            <span id="wave-badge" class="wave-badge">WAVE 1</span>
+          </div>
+          <div id="form-sub" class="form-sub">FOUR ARMS + STINKFLY</div>
+          <div class="hp-bar-track">
+            <div id="hp-fill" class="hp-bar-fill"></div>
+            <span id="hp-text" class="hp-text">150 / 150</span>
+          </div>
+        </div>
+      </div>
+      <div id="flight-pill" class="flight-pill hidden">AIRBORNE · SPACE ↑ / C ↓</div>
+    </div>
+
+    <!-- Top Right: Combo & Destruction -->
+    <div class="hud-top-right">
+      <div id="combo-box" class="combo-box hidden">
+        <span id="combo-num" class="combo-num">0</span>
+        <span class="combo-label">COMBO</span>
+      </div>
+      <div class="stat-strip">
+        <div class="stat-item">
+          <span class="stat-val" id="kills-val">0</span>
+          <span class="stat-lbl">KO</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val" id="destr-val">0</span>
+          <span class="stat-lbl">SMASH</span>
+        </div>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Watch Quick Slots -->
+    <div class="hud-bottom-left">
+      <div class="watch-strip" id="watch-strip">
+        <!-- Populated by main.js -->
+      </div>
+      <div class="controls-mini">
+        <span><b>WASD</b> Move</span>
+        <span><b>Space</b> Jump/Fly</span>
+        <span><b>Shift</b> Dash</span>
+        <span><b>LMB</b> Combo</span>
+        <span><b>RMB</b> Power</span>
+        <span><b>F</b> Ult</span>
+        <span><b>E</b> Wheel</span>
+        <span><b>Q</b> Human</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Special Cooldown Ring -->
+    <div class="hud-bottom-right">
+      <div class="ability-stack">
+        <div class="secondary-chip">
+          <span class="keycap">RMB</span>
+          <span id="secondary-name">SLIME BLAST</span>
+        </div>
+        <div class="special-ring-wrap" id="special-wrap">
+          <svg class="special-ring-svg" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="34" class="ring-bg" />
+            <circle cx="40" cy="40" r="34" class="ring-prog" id="special-ring" />
+          </svg>
+          <div class="special-inner">
+            <span class="special-key">F</span>
+            <span id="special-cd-text" class="special-cd-text">RDY</span>
+          </div>
+          <div id="special-label" class="special-label">AERIAL SLAM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glowing Radial Holographic Watch Wheel (E or Hold Q) -->
+  <div id="watch-wheel" class="watch-wheel hidden">
+    <div class="wheel-backdrop"></div>
+    <div class="wheel-core">
+      <div class="wheel-center-dial" id="wheel-human-btn" title="Revert to Human (Q)">
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="24" stroke="#39ff14" stroke-width="4" />
+          <polygon points="20,18 44,18 32,32 44,46 20,46 32,32" fill="#39ff14" />
+        </svg>
+        <span>Q · HUMAN</span>
+      </div>
+      <div id="wheel-slots" class="wheel-slots"></div>
+    </div>
+    <div class="wheel-hint">Click a fusion or press <b>1–6</b> to slam transform · <b>6</b> = 10-Alien OMNI-APEX</div>
+  </div>
+
+  <!-- Live Title Overlay -->
+  <div id="title-overlay" class="title-overlay">
+    <div class="title-card">
+      <div class="omni-crest">
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="26" stroke="#39ff14" stroke-width="5" />
+          <polygon points="18,16 46,16 32,32 46,48 18,48 32,32" fill="#39ff14" />
+        </svg>
+      </div>
+      <h1>OMNI-FUSION <span>3D</span></h1>
+      <p>5 explosive fusions + the 10-alien <b>OMNI-APEX</b>. 1 destructible city.</p>
+      <div class="fusion-preview-row" id="title-fusions"></div>
+      <button id="play-btn" class="play-btn">SLAM &amp; PLAY</button>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="title-overlay hidden">
+    <div class="title-card">
+      <h2>OVERLOADED!</h2>
+      <div class="go-stats">
+        <div><b id="go-kills">0</b><span>KOs</span></div>
+        <div><b id="go-destr">0</b><span>SMASH</span></div>
+        <div><b id="go-wave">1</b><span>WAVE</span></div>
+      </div>
+      <button id="retry-btn" class="play-btn">RE-TRANSFORM</button>
+    </div>
+  </div>
+
+</body>
+</html>
